@@ -15,7 +15,7 @@ app.use(
     origin: "http://localhost:5173",
   }),
 );
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 // Middleware: Protect Admin Routes
 const verifyToken = (req, res, next) => {

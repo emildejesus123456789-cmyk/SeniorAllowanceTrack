@@ -36,6 +36,14 @@ const verifyToken = (req, res, next) => {
   });
 };
 
+// Middleware: staff only (senior "USER" accounts are rejected)
+const requireAdmin = (req, res, next) => {
+  if (req.admin?.role !== "ADMIN") {
+    return res.status(403).json({ message: "Administrator access required." });
+  }
+  next();
+};
+
 // POST /api/login
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
@@ -90,7 +98,7 @@ app.get("/api/health", (req, res) => {
 });
 
 // GET /api/dashboard - Aggregated KPIs, Barangay Breakdown & Recent Activity
-app.get("/api/dashboard", verifyToken, async (req, res) => {
+app.get("/api/dashboard", verifyToken, requireAdmin, async (req, res) => {
   try {
     const [[beneficiaryStats]] = await db.query(`
       SELECT 
@@ -162,8 +170,11 @@ app.get("/api/dashboard", verifyToken, async (req, res) => {
 });
 
 // Mount Protected Module Routes
-app.use("/api/beneficiaries", verifyToken, beneficiaryRoutes);
-app.use("/api/transactions", verifyToken, transactionRoutes);
+// Public routes first (no token required)
+app.use("/api/beneficiaries", beneficiaryRoutes); // contains /login and /me (with verifyToken on /me)
+
+// Protected routes after (with token middleware)
+app.use("/api/transactions", verifyToken, requireAdmin, transactionRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import axios from "axios";
 import Dashboard from "./dashboard";
+import UserCardView from "./UserCardView";
 
-// ---- Shared helpers (inlined) ----
 const API_URL = "http://localhost:5000/api";
 
 const LOGO_URL =
@@ -123,7 +123,6 @@ function Alert({ tone = "error", className = "", children }) {
     </div>
   );
 }
-// ---- End shared helpers ----
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("sat_token") || "");
@@ -145,7 +144,10 @@ export default function App() {
     setLoading(true);
 
     try {
-      const res = await axios.post(`${API_URL}/login`, { email, password });
+      const res = await axios.post(`${API_URL}/beneficiaries/login`, {
+        email,
+        password,
+      });
       localStorage.setItem("sat_token", res.data.token);
       localStorage.setItem("sat_admin", JSON.stringify(res.data.admin));
       setToken(res.data.token);
@@ -219,7 +221,7 @@ export default function App() {
 
             <h1 className="text-3xl font-semibold">Sign in</h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Use your municipal admin account to continue.
+              Sign in with your administrator or beneficiary account.
             </p>
 
             {error && <Alert className="mt-6">{error}</Alert>}
@@ -266,6 +268,10 @@ export default function App() {
         </section>
       </div>
     );
+  }
+
+  if (admin?.role === "USER") {
+    return <UserCardView token={token} user={admin} onLogout={handleLogout} />;
   }
 
   return <Dashboard token={token} admin={admin} onLogout={handleLogout} />;

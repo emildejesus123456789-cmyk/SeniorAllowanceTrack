@@ -144,6 +144,9 @@ const INITIAL_FORM = {
   representative_relation: "",
   account_balance: "0.00",
   status: "ACTIVE",
+  email: "",
+  password: "",
+  confirm_password: "",
 };
 
 function Section({ title, hint, children }) {
@@ -162,6 +165,7 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   // Camera capture state
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -302,6 +306,7 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
     stopCamera();
     setCameraError("");
     setFormData(INITIAL_FORM);
+    setShowPassword(false);
     setError("");
     fetchNextCardId();
   };
@@ -322,10 +327,44 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
       return;
     }
 
+    // Optional portal account: email + password go together or not at all.
+    const email = formData.email.trim().toLowerCase();
+    const wantsAccount = Boolean(email || formData.password);
+    if (wantsAccount) {
+      if (!email || !formData.password) {
+        setError(
+          "Enter both an email and a password for the portal account, or leave both blank.",
+        );
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setError("Enter a valid email address.");
+        return;
+      }
+      if (formData.password.length < 8) {
+        setError("Password must be at least 8 characters.");
+        return;
+      }
+      if (formData.password !== formData.confirm_password) {
+        setError("Passwords do not match.");
+        return;
+      }
+      if (formData.status === "DECEASED") {
+        setError(
+          "A portal account can't be created for a deceased beneficiary.",
+        );
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
+      // confirm_password is a UI-only field; never send it to the server.
+      const { confirm_password: _confirm, ...rest } = formData;
       const payload = {
-        ...formData,
+        ...rest,
+        email: wantsAccount ? email : undefined,
+        password: wantsAccount ? formData.password : undefined,
         full_name: formData.full_name.trim(),
         contact_number: formData.contact_number.trim() || null,
         birthdate: formData.birthdate || null,
@@ -344,9 +383,13 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
       const assignedId = res.data.card_id || nextCardId;
 
       setSuccessMsg(
-        `Registered ${payload.full_name} with OSCA ID ${assignedId} in Brgy. ${payload.barangay}.`,
+        `Registered ${payload.full_name} with OSCA ID ${assignedId} in Brgy. ${payload.barangay}.` +
+          (res.data.account_created
+            ? ` Portal account created for ${res.data.account_email}.`
+            : ""),
       );
       setFormData(INITIAL_FORM);
+      setShowPassword(false);
       fetchNextCardId();
 
       if (onSuccess) {
@@ -580,6 +623,53 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
                   name="representative_relation"
                   placeholder="e.g. Son, daughter, spouse"
                   value={formData.representative_relation}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
+              </Field>
+            </Section>
+
+            <Section
+              title="Portal account"
+              hint="Optional. Lets the senior sign in to view their card and balance. Leave blank to register without a login."
+            >
+              <Field label="Email" className="sm:col-span-2">
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="off"
+                  placeholder="name@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Password" hint="At least 8 characters.">
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={formData.password}
+                    onChange={handleChange}
+                    className={`${inputCls} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </Field>
+              <Field label="Confirm password">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="confirm_password"
+                  autoComplete="new-password"
+                  value={formData.confirm_password}
                   onChange={handleChange}
                   className={inputCls}
                 />

@@ -8,7 +8,7 @@ import ManageBeneficiaries from "./manageBeneficiaries";
 import AccountSettings from "./AccountSettings";
 
 // ---- Shared helpers (inlined) ----
-const API_URL = "http://localhost:5000/api";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
 
 const LOGO_URL =
   "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGnAWmZ3UbJ_B2F0JEFklx7tjEDM74VL9xBFERwIHHupCzWp_FcYa8Cmc&s=10";

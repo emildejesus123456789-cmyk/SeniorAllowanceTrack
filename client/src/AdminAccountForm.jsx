@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 
 // ---- Shared helpers ----
-const API_URL = "http://localhost:5000/api";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ICONS = {

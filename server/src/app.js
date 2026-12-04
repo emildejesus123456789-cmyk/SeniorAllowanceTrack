@@ -174,7 +174,7 @@ app.get("/api/dashboard", verifyToken, requireAdmin, async (req, res) => {
 // Public routes first (no token required)
 app.use("/api/beneficiaries", beneficiaryRoutes); // contains /login and /me (with verifyToken on /me)
 
-// Self-service account settings (any signed-in user; verifies its own token)
+// Account settings
 app.use("/api/account", accountRoutes);
 
 // Protected routes after (with token middleware)

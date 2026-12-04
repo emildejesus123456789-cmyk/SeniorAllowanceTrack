@@ -161,6 +161,12 @@ export default function App() {
     }
   };
 
+  const handleAccountUpdate = (updated) => {
+    const next = { ...admin, ...updated };
+    localStorage.setItem("sat_admin", JSON.stringify(next));
+    setAdmin(next);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("sat_token");
     localStorage.removeItem("sat_admin");
@@ -271,8 +277,22 @@ export default function App() {
   }
 
   if (admin?.role === "USER") {
-    return <UserCardView token={token} user={admin} onLogout={handleLogout} />;
+    return (
+      <UserCardView
+        token={token}
+        user={admin}
+        onLogout={handleLogout}
+        onAccountUpdate={handleAccountUpdate}
+      />
+    );
   }
 
-  return <Dashboard token={token} admin={admin} onLogout={handleLogout} />;
+  return (
+    <Dashboard
+      token={token}
+      admin={admin}
+      onLogout={handleLogout}
+      onAccountUpdate={handleAccountUpdate}
+    />
+  );
 }

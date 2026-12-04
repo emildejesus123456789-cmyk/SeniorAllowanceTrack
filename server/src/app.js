@@ -7,6 +7,7 @@ const jwt = require("jsonwebtoken");
 const db = require("./config/db");
 const beneficiaryRoutes = require("./routes/beneficiaryRoutes");
 const transactionRoutes = require("./routes/transactionRoutes"); // Ensure file is routes/transactions.js
+const accountRoutes = require("./routes/accountRoutes");
 
 const app = express();
 
@@ -172,6 +173,9 @@ app.get("/api/dashboard", verifyToken, requireAdmin, async (req, res) => {
 // Mount Protected Module Routes
 // Public routes first (no token required)
 app.use("/api/beneficiaries", beneficiaryRoutes); // contains /login and /me (with verifyToken on /me)
+
+// Self-service account settings (any signed-in user; verifies its own token)
+app.use("/api/account", accountRoutes);
 
 // Protected routes after (with token middleware)
 app.use("/api/transactions", verifyToken, requireAdmin, transactionRoutes);

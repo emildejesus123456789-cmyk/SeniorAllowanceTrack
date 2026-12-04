@@ -5,6 +5,7 @@ import Disbursements from "./disbursement";
 import Reports from "./reports";
 import Registration from "./registration";
 import ManageBeneficiaries from "./manageBeneficiaries";
+import AccountSettings from "./AccountSettings";
 
 // ---- Shared helpers (inlined) ----
 const API_URL = "http://localhost:5000/api";
@@ -24,6 +25,7 @@ const ICONS = {
     "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 5.2a3 3 0 0 1 0 5.6",
   userPlus:
     "M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 8v6M16 11h6",
+  user: "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   edit: "M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3",
   swap: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
   chart: "M6 3h8l4 4v14H6zM14 3v4h4M9 17v-3M12 17v-5M15 17v-2",
@@ -204,10 +206,10 @@ const NAV = [
   },
   {
     id: "registration",
-    label: "Register a senior",
+    label: "Register account",
     icon: "userPlus",
-    title: "Register a senior citizen",
-    desc: "Enroll a new beneficiary in the allowance and digital ID registry.",
+    title: "Register an account",
+    desc: "Enroll a senior citizen, or create a new staff administrator login.",
   },
   {
     id: "manage",
@@ -230,6 +232,14 @@ const NAV = [
     icon: "chart",
     title: "Reports",
     desc: "Filter the ledger by barangay, type or date, then export to CSV.",
+  },
+  {
+    id: "account",
+    label: "Account settings",
+    icon: "user",
+    gap: true,
+    title: "Account settings",
+    desc: "Change your display name, email or password.",
   },
 ];
 
@@ -444,7 +454,7 @@ function Overview({ data, loading, error, onViewLedger }) {
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
-export default function Dashboard({ token, admin, onLogout }) {
+export default function Dashboard({ token, admin, onLogout, onAccountUpdate }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [navOpen, setNavOpen] = useState(false);
   const [data, setData] = useState({
@@ -620,6 +630,13 @@ export default function Dashboard({ token, admin, onLogout }) {
           {activeTab === "manage" && <ManageBeneficiaries token={token} />}
           {activeTab === "disbursements" && <Disbursements token={token} />}
           {activeTab === "reports" && <Reports token={token} />}
+          {activeTab === "account" && (
+            <AccountSettings
+              token={token}
+              user={admin}
+              onUpdated={onAccountUpdate}
+            />
+          )}
         </main>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import axios from "axios";
+import AccountSettings from "./AccountSettings";
 
 const API_URL = "http://localhost:5000/api";
 const MAX_WITHDRAWAL_AMOUNT = 5000;
@@ -724,9 +725,15 @@ function CardDetails({ card }) {
 const TABS = [
   { id: "card", label: "My card" },
   { id: "withdraw", label: "Withdraw" },
+  { id: "account", label: "Account settings" },
 ];
 
-export default function UserCardView({ token, user, onLogout }) {
+export default function UserCardView({
+  token,
+  user,
+  onLogout,
+  onAccountUpdate,
+}) {
   const [card, setCard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -857,7 +864,13 @@ export default function UserCardView({ token, user, onLogout }) {
         )}
 
         <main className="flex-1 p-6 flex items-start justify-center">
-          {loading ? (
+          {view === "account" ? (
+            <AccountSettings
+              token={token}
+              user={{ ...user, card_id: card?.card_id || user?.card_id }}
+              onUpdated={onAccountUpdate}
+            />
+          ) : loading ? (
             <p className="text-sm text-slate-500">
               Loading your card details...
             </p>

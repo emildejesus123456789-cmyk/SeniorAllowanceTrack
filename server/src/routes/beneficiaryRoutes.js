@@ -69,6 +69,14 @@ const resolveBeneficiaryId = async (req) => {
   return adminRows[0]?.beneficiary_id || null;
 };
 
+const getPasswordError = (password) => {
+  if (password.length < 8) return "Password must be at least 8 characters.";
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    return "Password must be 72 bytes or fewer.";
+  }
+  return null;
+};
+
 const normalizePhMobile = (value) => {
   const compact = String(value || "").replace(/[\s-]/g, "");
   const match = compact.match(/^(?:\+63|63|0)(9\d{9})$/);
@@ -446,6 +454,76 @@ router.post("/", verifyToken, requireAdmin, async (req, res) => {
     });
   } finally {
     conn.release();
+  }
+});
+
+// Create admin account
+router.post("/admins", verifyToken, requireAdmin, async (req, res) => {
+  const { full_name, email, password, confirm_password } = req.body;
+
+  const name = typeof full_name === "string" ? full_name.trim() : "";
+  const loginEmail =
+    typeof email === "string" ? email.trim().toLowerCase() : "";
+  const rawPassword = typeof password === "string" ? password : "";
+
+  // Validation
+  if (!name) {
+    return res.status(400).json({ message: "Full name is required." });
+  }
+  if (name.length > 100) {
+    return res
+      .status(400)
+      .json({ message: "Full name must be 100 characters or fewer." });
+  }
+  if (!loginEmail || !EMAIL_RE.test(loginEmail)) {
+    return res.status(400).json({ message: "Enter a valid email address." });
+  }
+  const passwordError = getPasswordError(rawPassword);
+  if (passwordError) {
+    return res.status(400).json({ message: passwordError });
+  }
+  if (rawPassword !== confirm_password) {
+    return res.status(400).json({ message: "Passwords do not match." });
+  }
+
+  try {
+    // Duplicate email
+    const [existing] = await db.query(
+      "SELECT admin_id FROM admins WHERE email = ? LIMIT 1",
+      [loginEmail],
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({
+        message: "That email is already used by another account.",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(rawPassword, BCRYPT_ROUNDS);
+
+    const [result] = await db.query(
+      `INSERT INTO admins (full_name, email, password_hash, role)
+       VALUES (?, ?, ?, 'ADMIN')`,
+      [name, loginEmail, passwordHash],
+    );
+
+    res.status(201).json({
+      message: "Admin account created.",
+      admin: {
+        admin_id: result.insertId,
+        full_name: name,
+        email: loginEmail,
+        role: "ADMIN",
+      },
+    });
+  } catch (error) {
+    console.error("Error creating admin account:", error);
+
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        message: "That email is already used by another account.",
+      });
+    }
+    res.status(500).json({ message: "Failed to create admin account." });
   }
 });
 

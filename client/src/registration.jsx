@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import AdminAccountForm from "./AdminAccountForm";
 
 // ---- Shared helpers (inlined) ----
 const API_URL = "http://localhost:5000/api";
@@ -159,7 +160,7 @@ function Section({ title, hint, children }) {
   );
 }
 
-export default function RegisterBeneficiary({ token, onSuccess }) {
+function BeneficiaryForm({ token, onSuccess }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [nextCardId, setNextCardId] = useState("Auto-generated on save");
   const [submitting, setSubmitting] = useState(false);
@@ -712,6 +713,79 @@ export default function RegisterBeneficiary({ token, onSuccess }) {
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Account type toggle                                                 */
+/* ------------------------------------------------------------------ */
+
+const ACCOUNT_TYPES = [
+  {
+    id: "BENEFICIARY",
+    label: "New Beneficiary Account",
+    hint: "Enroll a senior citizen",
+    icon: "userPlus",
+  },
+  {
+    id: "ADMIN",
+    label: "New Admin Account",
+    hint: "Create a staff login",
+    icon: "users",
+  },
+];
+
+function AccountTypeToggle({ value, onChange }) {
+  return (
+    <div
+      role="group"
+      aria-label="Account type"
+      className="grid gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:grid-cols-2"
+    >
+      {ACCOUNT_TYPES.map((type) => {
+        const active = value === type.id;
+        return (
+          <button
+            key={type.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(type.id)}
+            className={`flex items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 ${
+              active
+                ? "bg-emerald-700 text-white"
+                : "text-slate-800 hover:bg-emerald-50"
+            }`}
+          >
+            <Icon name={type.icon} size={20} className="shrink-0" />
+            <span>
+              <span className="block text-sm font-semibold">{type.label}</span>
+              <span
+                className={`block text-xs ${
+                  active ? "text-emerald-100" : "text-slate-600"
+                }`}
+              >
+                {type.hint}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function RegisterAccount({ token, onSuccess }) {
+  const [accountType, setAccountType] = useState("BENEFICIARY");
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5">
+      <AccountTypeToggle value={accountType} onChange={setAccountType} />
+      {accountType === "ADMIN" ? (
+        <AdminAccountForm token={token} onSuccess={onSuccess} />
+      ) : (
+        <BeneficiaryForm token={token} onSuccess={onSuccess} />
+      )}
     </div>
   );
 }

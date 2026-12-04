@@ -23,7 +23,8 @@ app.use(
       if (allowedOrigins.includes(origin.replace(/\/$/, ""))) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      // Reject disallowed origins cleanly without throwing a 500 error
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

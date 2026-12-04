@@ -13,17 +13,16 @@ const app = express();
 
 const allowedOrigins = ["http://localhost:5173", process.env.FRONTEND_URL]
   .filter(Boolean)
-  .map((origin) => origin.replace(/\/$/, ""));
+  .map((origin) => origin.trim().replace(/\/$/, ""));
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like Postman, curl, or mobile/server health checks)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+      const cleanOrigin = origin ? origin.trim().replace(/\/$/, "") : "";
+      console.log("Incoming origin:", origin, "| Allowed:", allowedOrigins);
+      if (!origin || allowedOrigins.includes(cleanOrigin)) {
         return callback(null, true);
       }
-      // Reject disallowed origins cleanly without throwing a 500 error
       return callback(null, false);
     },
     credentials: true,
